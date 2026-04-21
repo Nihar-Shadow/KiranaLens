@@ -176,6 +176,7 @@ export function createMockAssessment(data: {
   lat: number;
   lng: number;
   notes?: string;
+  imageUrls?: string[];
 }): Assessment {
   const id = generateAssessmentId();
   
@@ -204,6 +205,12 @@ export function createMockAssessment(data: {
     recommendation,
     status: 'processing',
     assessedBy: mockUser.name,
+    imageUrls: data.imageUrls && data.imageUrls.length > 0 ? data.imageUrls : [
+      'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?w=800&q=80',
+      'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=800&q=80',
+      'https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&q=80',
+      'https://images.unsplash.com/photo-1534723452862-4c874018d66d?w=800&q=80'
+    ],
     signalBreakdown: {
       visual: {
         shelfDensityIndex: Math.floor(Math.random() * 40) + 50,

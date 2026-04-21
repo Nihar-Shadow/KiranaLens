@@ -44,13 +44,17 @@ export default function LoginPage() {
         password: data.password,
       });
       
+      // Handle both real API (camelCase) and mock API (snake_case) formats
+      const token = response.accessToken || (response as any).access_token;
+      const refToken = response.refreshToken || (response as any).refresh_token;
+      
       setUser(response.user);
-      setTokens(response.accessToken, response.refreshToken);
+      setTokens(token, refToken);
       
       toast.success(`Welcome back, ${response.user.name}!`);
       
-      // Use window.location to force a full page reload and ensure cookie is set
-      window.location.href = '/dashboard';
+      // Navigate to dashboard
+      router.push('/dashboard');
     } catch (error: any) {
       const errorMessage = error.response?.data?.detail || 'Invalid email or password';
       toast.error(errorMessage);

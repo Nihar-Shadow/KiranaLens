@@ -69,10 +69,11 @@ export function setupMockInterceptor() {
           
           if (assessment) {
             // Simulate processing -> completed transition
-            if (assessment.status === 'processing') {
-              const timeSinceCreation = Date.now() - new Date(assessment.createdAt).getTime();
-              if (timeSinceCreation > 10000) { // 10 seconds
-                assessment.status = 'completed';
+            if (assessment.status === 'processing' || assessment.status === 'pending') {
+              const creationTime = assessment.createdAt || (assessment as any).created_at;
+              const timeSinceCreation = Date.now() - new Date(creationTime).getTime();
+              if (timeSinceCreation > 15000) { // 15 seconds
+                assessment.status = 'complete'; // the frontend checks for 'complete'
               }
             }
 
@@ -98,12 +99,56 @@ export function setupMockInterceptor() {
           }
         }
 
+        // GET /assessments/{id}/status
+        if (method === 'GET' && url.match(/\/assessments\/[A-Z0-9]+\/status$/)) {
+          const id = url.split('/')[url.split('/').length - 2];
+          const assessment = assessments.find((a) => a.id === id);
+          
+          if (assessment) {
+            // Simulate processing -> completed transition
+            if (assessment.status === 'processing' || assessment.status === 'pending') {
+              const creationTime = assessment.createdAt || (assessment as any).created_at;
+              const timeSinceCreation = Date.now() - new Date(creationTime).getTime();
+              if (timeSinceCreation > 15000) { // 15 seconds
+                assessment.status = 'complete';
+              }
+            }
+            
+            return Promise.reject({
+              response: {
+                data: {
+                  id: assessment.id,
+                  status: assessment.status === 'completed' ? 'complete' : assessment.status,
+                  progress_step: 'Running visual analysis',
+                  error_message: null,
+                  created_at: assessment.createdAt || (assessment as any).created_at,
+                  updated_at: new Date().toISOString()
+                },
+                status: 200,
+                config,
+              },
+              config,
+              isAxiosError: true,
+            });
+          } else {
+            return Promise.reject({
+              response: {
+                data: { detail: 'Assessment not found' },
+                status: 404,
+                config,
+              },
+              config,
+              isAxiosError: true,
+            });
+          }
+        }
+
         // GET /assessments (list)
         if (method === 'GET' && url.endsWith('/assessments')) {
           return Promise.reject({
             response: {
               data: {
-                assessments: assessments.filter(a => a.status === 'completed'),
+                items: assessments.filter(a => a.status === 'completed' || a.status === 'complete'),
                 total: assessments.length,
                 page: 1,
                 limit: 10,
@@ -124,12 +169,16 @@ export function setupMockInterceptor() {
           const lng = parseFloat(formData.get('lng') as string);
           const storeName = formData.get('store_name') as string;
           const notes = formData.get('notes') as string;
+          
+          const images = formData.getAll('images') as File[];
+          const imageUrls = images.map(file => URL.createObjectURL(file));
 
           const newAssessment = createMockAssessment({
             lat,
             lng,
             storeName,
             notes,
+            imageUrls,
           });
 
           assessments.unshift(newAssessment);
